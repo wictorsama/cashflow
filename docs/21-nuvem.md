@@ -1,6 +1,6 @@
 # 21 — Nuvem: AWS, Azure ou GCP? O que está pronto e o que falta
 
-**Resposta curta:** o sistema é **portátil entre as três** (é Kubernetes + um chart Helm + imagens OCI + OIDC padrão), mas **nunca foi implantado em nenhuma nuvem**. Há infraestrutura como código (Terraform) **para o Google Cloud**, validada e nunca aplicada, e não há automação própria de certificados (usa cert-manager). Está **preparado no desenho, não validado na prática**. Esta página diz o que cada afirmação significa.
+**Resposta curta:** o sistema é **portátil entre as três** (é Kubernetes + um chart Helm + imagens OCI + OIDC padrão), mas **nunca foi implantado em nenhuma nuvem**. Há infraestrutura como código (Terraform) **para o Google Cloud**, validada e nunca aplicada, e não há automação própria de certificados (conta com o cert-manager, instalado à parte). Está **preparado no desenho, não validado na prática**. Esta página diz o que cada afirmação significa.
 
 ## Alvo provável: Google Cloud (GCP)
 
@@ -19,12 +19,12 @@ Quem vai avaliar deve usar o **Google Cloud**, então o código de infraestrutur
 
 | Pronto | Evidência |
 |---|---|
-| **Imagens OCI** dos 5 serviços (Lançamentos, Consolidação, Assistente, Gateway, Web), não-root, sistema de arquivos somente leitura | Dockerfiles; publicação com proveniência e SBOM ([09](09-ci-cd.md)) |
+| **Imagens OCI** dos 5 serviços (Lançamentos, Consolidação, Assistente, Gateway, Web), não-root, sistema de arquivos somente leitura | Dockerfiles; a release publica com proveniência e SBOM ([09](09-ci-cd.md); **nenhuma release foi criada ainda**) |
 | **Chart Helm sem nada fixo de um provedor** | `values.yaml` neutro; `values-local.yaml` só para o kind |
 | **Dependências trocáveis por serviços gerenciados** | `external.postgres`, `external.rabbitmq`, `external.redis` ([values](../deploy/helm/cashflow/values.yaml)); renderizado no CI com [values-cloud-example.yaml](../deploy/helm/cashflow/values-cloud-example.yaml) |
 | **Entrada pública por Ingress com TLS** | `ingress.*` no chart; hosts, classe e segredo de TLS por `values` |
 | **Identidade padrão OIDC/JWT** | Os serviços só pedem emissor, audiência e escopos; trocar o Keycloak por outro provedor OIDC não muda código (ver abaixo) |
-| **Operação em produção**: réplicas, anti-afinidade, probes, PodDisruptionBudget, atualização sem indisponibilidade, política de rede (o HPA existe no chart, desligado localmente) | Verificado no cluster local, incluindo perda de pod e de nó |
+| **Operação em produção**: réplicas distribuídas entre os nós, probes, PodDisruptionBudget, atualização sem indisponibilidade, política de rede (o HPA existe no chart, desligado localmente) | Verificado no cluster local, incluindo perda de pod e de nó |
 | **Configuração por variáveis de ambiente**, segredos fora da imagem | Chart; nenhuma credencial no repositório |
 
 ## O que NÃO está pronto (dito sem rodeios)
@@ -33,7 +33,7 @@ Quem vai avaliar deve usar o **Google Cloud**, então o código de infraestrutur
 |---|---|---|
 | **Nunca implantado em uma nuvem real** | Os valores `external.*` e o Ingress só foram **renderizados e validados contra o esquema do Kubernetes**, não aplicados | Um ambiente de piloto (ver "Caminho") |
 | **Terraform só para o Google Cloud, e nunca aplicado** | Está validado (`validate`, `fmt`, CI), mas a primeira aplicação real pode pedir ajustes; AWS e Azure não têm Terraform | Aplicar em um projeto de piloto; copiar a estrutura para outro provedor se preciso |
-| **Certificados e segredos** | Não há cert-manager nem integração com gerenciador de segredos (External Secrets) | Instalar cert-manager e o operador de segredos do provedor |
+| **Certificados e segredos** | O chart não instala o cert-manager nem integra com um gerenciador de segredos (External Secrets) | Instalar cert-manager e o operador de segredos do provedor |
 | **Keycloak em modo de desenvolvimento** (banco embutido, uma instância) | Não serve para produção | Keycloak com banco externo e réplicas, **ou** um provedor OIDC gerenciado (abaixo) |
 | **Migrações com o usuário da aplicação** (`Database__MigrateOnStartup`) | Exige permissão de DDL na aplicação | Job de migração separado com outro usuário |
 | **Réplicas por zona** | A distribuição é por nó (`hostname`), não por zona de disponibilidade | Acrescentar `topology.kubernetes.io/zone` nas restrições |
@@ -48,7 +48,7 @@ Quem vai avaliar deve usar o **Google Cloud**, então o código de infraestrutur
 |---|---|---|---|---|
 | Kubernetes | versão recente, Ingress, NetworkPolicy aplicada (o plugin de rede precisa aplicá-la) | EKS | AKS | GKE |
 | PostgreSQL | 17 (ou compatível), TLS, usuário com DDL | RDS / Aurora PostgreSQL (Multi-AZ) | Azure Database for PostgreSQL | Cloud SQL / AlloyDB |
-| RabbitMQ | **filas *quorum*** (RabbitMQ ≥ 3.8; usamos o 4) | **Amazon MQ para RabbitMQ** | **sem serviço RabbitMQ nativo**: rodar no cluster ou contratar fora; *Service Bus* é outro modelo | **sem serviço RabbitMQ nativo**: idem; *Pub/Sub* é outro modelo |
+| RabbitMQ | **filas *quorum***; usamos o 4, e o tratamento de falhas transitórias conta com o **4.3 ou mais novo** ([03](03-arquitetura-alvo.md#6-consistência-idempotência-e-reprocessamento)) | **Amazon MQ para RabbitMQ** | **sem serviço RabbitMQ nativo**: rodar no cluster ou contratar fora; *Service Bus* é outro modelo | **sem serviço RabbitMQ nativo**: idem; *Pub/Sub* é outro modelo |
 | Redis | 6+, TLS | ElastiCache for Redis | Azure Managed Redis (ou Azure Cache for Redis) | Memorystore for Redis |
 | Identidade (OIDC) | emissor, JWKS, escopos, claims `sub`, `merchant_id`, `audit_merchants` | Keycloak, ou Cognito | Keycloak, ou Microsoft Entra ID | Keycloak, ou Identity Platform |
 | Balanceador / TLS | Ingress HTTP com TLS | ALB / NLB | Application Gateway / Front Door | Cloud Load Balancing |
@@ -68,7 +68,7 @@ Os serviços validam um JWT por **emissor**, **audiência** (`cashflow-api`) e *
 2. Criar o cluster, as redes, o banco gerenciado e o cache (à mão ou com Terraform).
 3. Decidir o broker: Amazon MQ (AWS) ou RabbitMQ no cluster (Azure/GCP).
 4. Instalar o controlador de Ingress, o cert-manager e o operador de segredos.
-5. Publicar as imagens (a *release* já as envia ao GHCR) e preencher um `values-<nuvem>.yaml` a partir do [exemplo](../deploy/helm/cashflow/values-cloud-example.yaml).
+5. Publicar as imagens (a *release*, ao se criar uma tag, as envia ao GHCR) e preencher um `values-<nuvem>.yaml` a partir do [exemplo](../deploy/helm/cashflow/values-cloud-example.yaml).
 6. Decidir a identidade (Keycloak com banco externo, ou OIDC gerenciado) e ajustar `auth.*`.
 7. `helm install`; rodar `smoke-test.ps1` apontando para o Gateway da nuvem.
 8. Repetir os testes de carga e de resiliência, e conferir os custos reais contra a [estimativa](12-estimativa-de-custos.md).

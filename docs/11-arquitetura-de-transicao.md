@@ -83,9 +83,9 @@ A entrega foi desenhada em camadas ([ADR-0008](adr/0008-helm-e-kind.md)); este �
 
 | Etapa | Estado | O que muda | Como migrar sem parada |
 |---|---|---|---|
-| **Hoje: camada 1** | Serviços, Gateway e web com 2 réplicas; dependências em instância única; kind local. | n/a | n/a |
-| **Camada 2** | PostgreSQL com réplica, RabbitMQ em 3 nós, Redis com réplica. | Dependências passam a tolerar a perda de um nó (o ponto fraco medido em [07](07-testes-de-carga-e-resiliencia.md)). | **PostgreSQL:** criar o cluster novo, replicar, e trocar o endereço com os serviços reiniciando em *rolling update*. **RabbitMQ:** filas clássicas não viram *quorum queues* no lugar; cria-se a fila nova, liga-se um segundo *binding* ao exchange, drena-se a antiga e remove-se. Como o consumo é idempotente, qualquer mensagem entregue duas vezes nesse intervalo não altera o saldo. |
-| **Nuvem** | Mesmo chart, valores de nuvem. | Imagens do GHCR (já publicadas pela release), Keycloak com banco externo e TLS, segredos num gerenciador, observabilidade com armazenamento durável. | Ambiente novo em paralelo (*blue/green*), validado com o *smoke test* e o teste de carga, e troca de DNS gradual. |
+| **Camada 1 (entregue)** | Serviços, Gateway e web com 2 réplicas; dependências em instância única; kind local. | n/a | n/a |
+| **Camada 2 (hoje, [14](14-alta-disponibilidade.md))** | PostgreSQL com réplica e RabbitMQ em 3 nós; o Redis e o Keycloak seguem em instância única. | Banco e broker passam a tolerar a perda de um nó (o ponto fraco medido em [07](07-testes-de-carga-e-resiliencia.md)). | **PostgreSQL:** criar o cluster novo, replicar, e trocar o endereço com os serviços reiniciando em *rolling update*. **RabbitMQ:** filas clássicas não viram *quorum queues* no lugar; cria-se a fila nova, liga-se um segundo *binding* ao exchange, drena-se a antiga e remove-se. Como o consumo é idempotente, qualquer mensagem entregue duas vezes nesse intervalo não altera o saldo. |
+| **Nuvem** | Mesmo chart, valores de nuvem. | Imagens no GHCR (publicadas pela release quando se cria uma tag; nenhuma foi criada ainda), Keycloak com banco externo e TLS, segredos num gerenciador, observabilidade com armazenamento durável. | Ambiente novo em paralelo (*blue/green*), validado com o *smoke test* e o teste de carga, e troca de DNS gradual. |
 
 ### Evolução sem quebrar quem já está rodando
 

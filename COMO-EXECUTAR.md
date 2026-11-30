@@ -1,6 +1,6 @@
 # Como executar o sistema (guia do avaliador)
 
-Este guia leva do zip ao sistema funcionando em **três comandos**, e depois mostra o que conferir. O sistema inteiro roda **na sua máquina**, em um cluster Kubernetes local (kind) dentro do Docker; não precisa de conta em nuvem nem de chave nenhuma.
+Este guia leva do repositório (clonado ou em zip) ao sistema funcionando em **três comandos**, e depois mostra o que conferir. O sistema inteiro roda **na sua máquina**, em um cluster Kubernetes local (kind) dentro do Docker; não precisa de conta em nuvem nem de chave nenhuma.
 
 ## 1. O que você precisa
 
@@ -21,7 +21,7 @@ Abra o PowerShell **na pasta do projeto** (a que contém este arquivo) e rode:
 ```powershell
 ./scripts/prereqs.ps1 -Install    # confere o que falta e instala kind, helm e kubectl; abra um terminal novo se instalar algo
 ./scripts/up.ps1                  # cria o cluster, constrói as imagens e instala tudo (15 a 25 minutos na primeira vez: medido ~20 min, a maior parte é baixar imagens e compilar)
-./scripts/smoke-test.ps1          # confere o sistema de ponta a ponta (35 verificações)
+./scripts/smoke-test.ps1          # confere o sistema de ponta a ponta (34 verificações)
 ```
 
 Se o seu computador tiver pouca memória, use `./scripts/up.ps1 -Lightweight` (banco e broker sem réplicas).

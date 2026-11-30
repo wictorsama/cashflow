@@ -51,13 +51,13 @@ Reconstrução de saldo (RF-08) é uma operação administrativa e exige escopo 
 | RNF-03 | **Latência** | Consulta de saldo: p95 < 500 ms e p99 < 1 s a 50 req/s. Registro de lançamento: p95 < 500 ms. | Suposição (P6) |
 | RNF-04 | **Frescor do consolidado** | Lançamento refletido no saldo em p95 < 15 s e p99 < 60 s (consistência eventual). | Suposição (P6) |
 | RNF-05 | **Disponibilidade** | Lançamentos: 99,5% ao mês (~3,6 h de indisponibilidade). Consolidação: 99% ao mês (~7,3 h). | Suposição (P6) |
-| RNF-06 | **Durabilidade e recuperação** | Nenhum lançamento aceito se perde (Outbox, entrega *at least once*). RPO ≤ 15 min; RTO ≤ 1 h. | Suposição (P6) |
+| RNF-06 | **Durabilidade e recuperação** | Nenhum lançamento aceito se perde (Outbox, entrega *at least once*). RPO ≤ 15 min; RTO ≤ 1 h (metas para a nuvem: o ambiente local não faz *backup* e essas duas não foram medidas). | Suposição (P6) |
 | RNF-07 | **Correção** | O saldo nunca diverge da soma dos lançamentos; um job de reconciliação verifica isso periodicamente. | Derivado |
 | RNF-08 | **Segurança** | OIDC/JWT, TLS, escopos por serviço, rate limiting, OWASP API Top 10, segredos fora do código, trilha de auditoria, LGPD. | Diferencial |
 | RNF-09 | **Observabilidade** | Logs, métricas e traces com correlation ID; painéis dos SLOs; alertas de taxa de erro e de atraso na fila. | Diferencial |
 | RNF-10 | **Escalabilidade** | Serviços sem estado, escala horizontal; partição lógica por `merchantId`. | Enunciado |
 | RNF-11 | **Testabilidade** | Testes unitários, de integração (Testcontainers), de contrato do evento e de carga (k6); cobertura ≥ 80% em domínio e aplicação. | Obrigatório |
-| RNF-12 | **Portabilidade e execução local** | Dois modos a partir das mesmas imagens: (1) `docker compose up` para desenvolvimento; (2) um único script sobe o ambiente em Kubernetes local (kind, 3 nós) com Helm, de forma automática, sem passos manuais. Os mesmos charts são reutilizáveis na nuvem trocando apenas os `values`. | Obrigatório / requisito do projeto |
+| RNF-12 | **Portabilidade e execução local** | Um único script sobe o ambiente em Kubernetes local (kind, 4 nós: 1 de controle e 3 *workers*) com Helm, de forma automática, sem passos manuais. O mesmo chart é reutilizável na nuvem trocando apenas os `values`. (O modo `docker compose` previsto no início **não foi entregue**: o próprio kind serve ao desenvolvimento.) | Obrigatório / requisito do projeto |
 | RNF-13 | **Redundância** | Serviços .NET e gateway com ≥ 2 réplicas distribuídas entre nós, *probes*, *PodDisruptionBudget* e *rolling update*. A perda de 1 pod ou de 1 nó não interrompe o serviço. Dependências em alta disponibilidade conforme a [entrega em camadas](#7-entrega-em-camadas). | Requisito do projeto |
 
 ## 5. Rastreabilidade
@@ -73,10 +73,10 @@ Reconstrução de saldo (RF-08) é uma operação administrativa e exige escopo 
 | Execução local por qualquer desenvolvedor (README) | RNF-12 |
 | Implantação automática, redundante e pensada para nuvem | RNF-12, RNF-13 |
 
-## 6. Pontos em aberto
+## 6. Pontos que ficaram em aberto (situação atual)
 
-- Revisar as metas de SLO (P6) depois da medição real no teste de carga.
-- Política de reprocessamento (RF-08): detalhar em ADR.
+- Metas de SLO (P6): medidas no teste de carga com folga grande ([07](07-testes-de-carga-e-resiliencia.md)); foram mantidas como estavam.
+- Política de reprocessamento (RF-08): decidida no [ADR-0010](adr/0010-reprocessamento-por-registro-de-eventos.md).
 
 ## 7. Entrega em camadas
 
@@ -85,13 +85,13 @@ A implantação em Kubernetes é entregue em duas camadas, para priorizar os ser
 | Camada | Escopo | Situação |
 |---|---|---|
 | **1 — Serviços redundantes** | Serviços .NET e gateway com redundância completa (RNF-13); PostgreSQL, RabbitMQ e Redis em instância única; empacotamento em Helm; script único de subida (RNF-12); teste de resiliência do RNF-01 no cluster. | Entrega do desafio |
-| **2 — Dependências em alta disponibilidade** | PostgreSQL com primário e réplica (CloudNativePG, failover automático); RabbitMQ em 3 nós com *quorum queues*; Redis com réplica. | Documentada como evolução; implementada se houver tempo |
+| **2 — Dependências em alta disponibilidade** | PostgreSQL com primário e réplica (CloudNativePG, failover automático); RabbitMQ em 3 nós com *quorum queues*. O Redis fica em instância única de propósito (é só *cache*). | **Entregue** ([14](14-alta-disponibilidade.md)) |
 
-Decisões já tomadas: **Helm** como empacotamento; **kind** com 3 nós como cluster local; modo Compose mantido para desenvolvimento.
+Decisões tomadas: **Helm** como empacotamento; **kind** com 4 nós como cluster local; sem modo Compose.
 
-## 8. Extensão: Assistente de IA (v1 entregue, [19](19-assistente-de-ia.md))
+## 8. Extensão: Assistente de IA (v1 entregue)
 
-Fora do escopo obrigatório do desafio; entrou depois do núcleo. RF-11 e RNF-14 a RNF-18 estão atendidos pela v1 (RF-12, a v2, segue como evolução). Ver [04 — Roadmap](04-roadmap.md) e [ADR-0011](adr/0011-assistente-de-ia-por-interface.md)).
+Fora do escopo obrigatório do desafio; entrou depois do núcleo. A v1 ([19](19-assistente-de-ia.md)) atende RF-11 e RNF-14 a RNF-18, com duas ressalvas: em RNF-17 o consumo de tokens é medido, mas **não há alerta de orçamento**; em RNF-18 existem o provedor determinístico e o do Claude, e **o modelo local não foi construído**. RF-12 (a v2) segue como evolução. Ver [04 — Roadmap](04-roadmap.md) e [ADR-0011](adr/0011-assistente-de-ia-por-interface.md).
 
 | ID | Tipo | Requisito |
 |---|---|---|

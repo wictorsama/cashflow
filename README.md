@@ -14,15 +14,15 @@ Sistema para um comerciante controlar o **fluxo de caixa diário** (lançamentos
 
 ## A regra de negócio (C4 nível 2)
 
-Duas jornadas separadas por eventos. As **cores** mostram o tipo de ligação (azul: chamada síncrona; laranja: evento; verde: acesso a dados; roxo: autenticação) e os **números** mostram a ordem dos passos. [Abrir em tamanho maior](docs/imagens/regra-de-negocio-c4.svg).
+Duas jornadas separadas por eventos. No cluster local as chamadas são HTTP; o TLS entra na nuvem ([docs/21](docs/21-nuvem.md)). As **cores** mostram o tipo de ligação (azul: chamada síncrona; laranja: evento; verde: acesso a dados; roxo: autenticação) e os **números** mostram a ordem dos passos. [Abrir em tamanho maior](docs/imagens/regra-de-negocio-c4.svg).
 
 ![C4 nível 2 com a regra de negócio: registrar lançamento, evento no RabbitMQ e saldo consolidado](docs/imagens/regra-de-negocio-c4.svg)
 
 1. **O comerciante registra** um crédito ou débito (ou consulta o saldo) pela aplicação web; o Gateway confere o token emitido pelo Keycloak.
 2. O serviço de **Lançamentos** valida e grava o lançamento **e o evento na mesma transação** (padrão *Outbox*): nunca existe lançamento sem evento, nem evento sem lançamento.
 3. Um *relay* publica o evento no **RabbitMQ**. Se o broker ou a Consolidação caírem, o lançamento continua sendo aceito e o evento espera na fila.
-4. A **Consolidação** consome cada evento **uma única vez** (consumo idempotente) e soma por dia no PostgreSQL.
-5. A leitura do saldo passa pelo **cache Redis**; se o valor não estiver lá, vai ao PostgreSQL. Os saldos podem ser **reconstruídos** a partir do histórico de eventos.
+4. A **Consolidação** conta cada evento **uma única vez** (consumo idempotente) e soma por dia no PostgreSQL.
+5. A leitura do saldo de um dia passa pelo **cache Redis**; se o valor não estiver lá, vai ao PostgreSQL (a consulta por período vai direto ao banco). Os saldos podem ser **reconstruídos** a partir do histórico de eventos.
 
 ## Arquitetura do ambiente completo
 
@@ -45,7 +45,7 @@ Cada caixa traz o **logotipo da tecnologia** usada naquela área. [Abrir em tama
 
 ## C4: contexto do sistema (nível 1)
 
-Quem usa o sistema e com o que ele conversa por fora. Os níveis 2 e 3 (contêineres e componentes) e a implantação estão em [docs/architecture/c4.md](docs/architecture/c4.md).
+Quem usa o sistema e com o que ele conversa por fora (os rótulos HTTPS descrevem o desenho de nuvem; o cluster local usa HTTP). Os níveis 2 e 3 (contêineres e componentes) e a implantação estão em [docs/architecture/c4.md](docs/architecture/c4.md).
 
 ```mermaid
 flowchart TB
@@ -93,7 +93,7 @@ Todas rodam no próprio cluster local. Usuários e senhas existem **só nesta m�
 
 ## Kubernetes
 
-Saída real do cluster local (resumida às colunas principais): 4 nós, e cada serviço com 2 réplicas.
+Saída real do cluster local (resumida às colunas principais): 4 nós; os serviços da aplicação com 2 réplicas, o RabbitMQ com 3, cada banco com 2, e Keycloak, Redis e observabilidade com 1.
 
 ```text
 $ kubectl get nodes
@@ -146,11 +146,11 @@ As decisões, com alternativas descartadas, estão nos [ADRs](docs/adr/README.md
 
 Sobe **tudo** em um cluster Kubernetes local de 4 nós (kind: 1 de controle e 3 workers), com serviços redundantes, autenticação, observabilidade e a aplicação web.
 
-**Pré-requisitos:** Docker Desktop em execução (testado com ~12 GB de memória; o ambiente completo, com observabilidade, é pesado), [kind](https://kind.sigs.k8s.io/), [Helm](https://helm.sh/) e `kubectl`. No Windows: `winget install Kubernetes.kind Helm.Helm`. O `kubectl` já vem com o Docker Desktop. Os scripts são PowerShell (no Linux ou macOS, use o `pwsh`).
+**Pré-requisitos:** Docker Desktop em execução, com pelo menos 8 GB de memória e 4 CPUs (testado com ~12 GB; o ambiente completo, com observabilidade, é pesado), [kind](https://kind.sigs.k8s.io/), [Helm](https://helm.sh/) e `kubectl`. No Windows: `winget install Kubernetes.kind Helm.Helm`. O `kubectl` já vem com o Docker Desktop. Os scripts são PowerShell (no Linux ou macOS, use o `pwsh`).
 
 ```powershell
-./scripts/up.ps1          # cria o cluster, constrói as imagens e instala tudo (a 1ª vez leva ~10 min por causa dos downloads)
-./scripts/smoke-test.ps1  # confere o sistema de ponta a ponta (35 verificações)
+./scripts/up.ps1          # cria o cluster, constrói as imagens e instala tudo (1ª vez: ~20 min medidos, quase tudo download e compilação)
+./scripts/smoke-test.ps1  # confere o sistema de ponta a ponta (34 verificações)
 ./scripts/down.ps1        # apaga o cluster e os dados
 ```
 
@@ -175,14 +175,14 @@ dotnet test CashFlow.slnx                  # 254 testes: unitários e de integra
 cd web && npm ci && npm test               # 45 testes do frontend
 ./scripts/load-test.ps1                    # carga: 50 req/s por 5 min (k6, em Docker)
 ./scripts/load-test.ps1 -Scenario stress   # estresse: sobe até 150 req/s
-./scripts/resilience-test.ps1 -Scenario pod|consolidation|node
+./scripts/resilience-test.ps1 -Scenario consolidation   # também: pod, database, node, assistant
 ```
 
 Resultados medidos (detalhes e limites em [07](docs/07-testes-de-carga-e-resiliencia.md)):
 
 - **50 req/s por 5 min:** 15.000 leituras e 1.500 escritas, **0 falhas**; leitura p95 de 8 ms. A meta do enunciado era perda ≤ 5%.
 - **150 req/s:** 34.499 leituras, **0 falhas**.
-- **Consolidação fora do ar:** **100% dos lançamentos aceitos**; o saldo se recupera sozinho depois.
+- **Consolidação fora do ar:** **100% dos lançamentos aceitos** numa medição e 989 de 990 em outra (23/11); o saldo se recupera sozinho depois.
 - **Frescor do saldo** (do lançamento ao saldo): p95 de 0,5 s.
 
 ## Documentação
@@ -241,7 +241,8 @@ Resultados medidos (detalhes e limites em [07](docs/07-testes-de-carga-e-resilie
 - **A cadeia de auditoria não é ancorada fora do banco** ([16](docs/16-trilha-de-auditoria.md)): quem apagar um lançamento *e* o último elo do comerciante, com poder total sobre o banco, não é visto. As leituras do Auditor ([15](docs/15-papel-de-auditor.md)) ficam em log e métrica.
 - **Sem TLS** no ambiente local; na nuvem entram TLS na borda e mTLS entre serviços.
 - **Docker Compose** do roadmap original não foi entregue: o ambiente de desenvolvimento é o próprio kind, com o mesmo chart usado na nuvem.
-- **CI no GitHub:** depois das correções de 22/11 ([09](docs/09-ci-cd.md#primeira-execução-no-github-2211-o-que-apareceu-e-o-que-foi-feito)), as execuções de `ci.yml` e `security.yml` passam (confirmado pelo autor em 23/11, commit `21f692a`). O repositório é **público** desde 23/11 e o CodeQL (C# e TypeScript) rodou e concluiu sem erro de execução (Security #22, commit `b9dde0a`); dos 42 alertas iniciais do code scanning, 41 fecharam com correções (imagem do web sem npm e com `apk upgrade`, chaves de senha vazias removidas) e 1 foi dispensado como falso positivo justificado ([09](docs/09-ci-cd.md)). Hoje há 0 alertas abertos. O e2e em kind usa `-Lightweight` (sem réplicas).
+- **CI no GitHub:** em 23/11, `ci.yml` e `security.yml` (com o CodeQL de C# e TypeScript) passaram no `main`. O teste de ponta a ponta do CI usa `-NoObservability -Lightweight` (sem observabilidade e sem réplicas). O histórico dos alertas do code scanning está em [09](docs/09-ci-cd.md#alertas-do-code-scanning-o-que-apareceu-no-desenvolvimento-e-o-que-foi-feito).
+- **Nenhuma release publicada:** o fluxo que publica as imagens no GHCR existe, mas nenhuma *tag* foi criada.
 
 ## Convenções
 

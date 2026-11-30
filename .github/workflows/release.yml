@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a version tag (for example v0.1.0) publishes the images and the chart. Nothing is published unless the whole
-# CI and security checks pass first.
+# CI passes first (the security workflow runs on its own, on pushes, pull requests and weekly).
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]

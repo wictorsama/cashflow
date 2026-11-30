@@ -49,7 +49,7 @@ helm upgrade --install cashflow ../../../deploy/helm/cashflow -n cashflow --crea
   --set image.tag=0.1.0 --wait --timeout 15m
 ```
 
-As imagens vêm do registro público do GitHub (`ghcr.io/wictorsama/cashflow/...`), **publicadas pelo workflow de release quando se cria a tag `v0.1.0`**. Se preferir o registro privado do Google, use a saída `artifact_registry` em `image.registry` e envie as imagens para lá.
+As imagens vêm do registro público do GitHub (`ghcr.io/wictorsama/cashflow/...`), **publicadas pelo workflow de release quando se cria a tag `v0.1.0`** (nenhuma release foi criada ainda: crie a tag antes de instalar). Se preferir o registro privado do Google, use a saída `artifact_registry` em `image.registry` e envie as imagens para lá.
 
 ## Custo (leia antes de aplicar)
 

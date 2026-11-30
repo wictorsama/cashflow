@@ -9,6 +9,7 @@ Provam, com medições no cluster local (kind, 4 nós), os requisitos **RNF-01**
 ./scripts/resilience-test.ps1 -Scenario consolidation     # derruba a Consolidação
 ./scripts/resilience-test.ps1 -Scenario database          # mata só o PostgreSQL primário de Lançamentos
 ./scripts/resilience-test.ps1 -Scenario node              # para um nó inteiro
+./scripts/resilience-test.ps1 -Scenario assistant         # derruba o Assistente (RNF-14, ver 19)
 ```
 
 Os scripts k6 ficam em `tests/load/`; os resultados em `results/` (não versionado). Dá para acompanhar tudo ao vivo no painel do Grafana.
@@ -44,7 +45,7 @@ Leituras de 50 → 100 → 150 req/s (2 min a 150), com 10 escritas/s: **34.499 
 | **Consolidação fora do ar** por 40 s (RNF-01) | 982 falhas de 2.899 (34%); falham em até 5 s | 1.001, **0 falhas** | *esperado*: sem a Consolidação não há saldo |
 | **Um nó parado** por 70 s (`cashflow-worker2`) | 10 falhas de 4.501 (0,22%) | 69 falhas de 1.500 (4,6%) | ver abaixo |
 
-**RNF-01 comprovado:** com a Consolidação inteira fora do ar, 100% dos lançamentos foram aceitos, e ao religar os eventos acumulados foram consumidos (ver [05](05-execucao-local.md)).
+**RNF-01 comprovado:** com a Consolidação inteira fora do ar, 100% dos lançamentos foram aceitos, e ao religar os eventos acumulados foram consumidos (ver [05](05-execucao-local.md)). Em outra execução (23/11), **989 de 990** escritas foram aceitas (1 falha, 0,10%, dentro do limite) e 16% das leituras de saldo falharam, o esperado com o serviço de saldo parado.
 
 **Perda de nó:** o nó parado tinha uma réplica de cada serviço, além do Keycloak e do PostgreSQL da Consolidação (deduzido pelos reinícios de pods depois do teste). Esta medição foi feita **antes** das correções de `preStop` e de limite de tempo descritas abaixo e não foi repetida. Não houve indisponibilidade total e o sistema se recuperou sozinho quando o nó voltou, mas **houve perda de 4,6% das escritas**, concentrada nos primeiros segundos. O Kubernetes só marca o nó como fora do ar e retira seus pods do balanceamento após cerca de 40 s (`node-monitor-grace-period`); nesse intervalo, parte das requisições ainda vai a pods que não respondem. A meta de 100% de sucesso na escrita (RNF-01) vale para a falha da Consolidação; para a perda de nó inteiro, esta medição mostra o limite atual e a evolução abaixo.
 

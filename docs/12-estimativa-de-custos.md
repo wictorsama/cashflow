@@ -88,7 +88,7 @@ Dez vezes o volume de referência tende a aumentar o custo bem menos que dez vez
 
 ## Assistente de IA
 
-O Assistente é um serviço .NET pequeno (2 réplicas de ~100 MiB, sem banco): cabe nos nós que já existem e não muda o custo fixo. **O único custo variável é o provedor de IA**, e só se for o Claude: tokens de entrada e de saída por rascunho. Estimativa de volume (por contagem de texto, a confirmar com a métrica `cashflow.assistant.tokens`): ~700 tokens de entrada e ~60 de saída por rascunho; **1.000 rascunhos por dia ≈ 0,7 milhão de tokens de entrada e 0,06 milhão de saída**. O valor em dinheiro é esse volume vezes o preço vigente do modelo escolhido (consultar a tabela do provedor; não está nesta estimativa). Com o provedor `rules`, o custo é zero. O limite por comerciante (20 por minuto) e o orçamento monitorado pela métrica de tokens contêm o gasto; ver [19](19-assistente-de-ia.md).
+O Assistente é um serviço .NET pequeno (2 réplicas de ~100 MiB, sem banco): cabe nos nós que já existem e não muda o custo fixo. **O único custo variável é o provedor de IA**, e só se for o Claude: tokens de entrada e de saída por rascunho. Estimativa de volume (por contagem de texto, a confirmar com a métrica `cashflow.assistant.tokens`): ~700 tokens de entrada e ~60 de saída por rascunho; **1.000 rascunhos por dia ≈ 0,7 milhão de tokens de entrada e 0,06 milhão de saída**. O valor em dinheiro é esse volume vezes o preço vigente do modelo escolhido (consultar a tabela do provedor; não está nesta estimativa). Com o provedor `rules`, o custo é zero. O limite por comerciante (20 por minuto) contém o gasto, e a métrica de tokens permite acompanhá-lo (não há alerta de orçamento); ver [19](19-assistente-de-ia.md).
 
 ## Como reduzir
 

@@ -18,7 +18,7 @@ A Consolidação recebe picos de 50 req/s, em sua maioria leituras do saldo do *
 
 ## Decisão e por quê
 
-**A (Redis).** É a única opção que dá cache **compartilhado e invalidável** entre réplicas sem acoplar os serviços. O consumidor **invalida** a chave do dia ao atualizar o saldo; se o Redis estiver fora, o serviço **cai para o PostgreSQL** sem erro ao cliente (a falha do cache degrada o desempenho, não a disponibilidade; há teste). Proteção contra *cache stampede* por TTL curto e chamada única por chave.
+**A (Redis).** É a única opção que dá cache **compartilhado e invalidável** entre réplicas sem acoplar os serviços. O consumidor **invalida** o cache do comerciante ao atualizar o saldo (a versão por comerciante muda, e os valores antigos deixam de ser lidos); se o Redis estiver fora, o serviço **cai para o PostgreSQL** sem erro ao cliente (a falha do cache degrada o desempenho, não a disponibilidade; há teste). Os valores expiram em 5 minutos. Não há proteção específica contra *cache stampede*; na carga medida ela não fez falta.
 
 Medido: o cache serviu cerca de 93% das leituras na carga de 50 req/s, e o banco quase não sentiu.
 

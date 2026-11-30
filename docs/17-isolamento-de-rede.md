@@ -11,10 +11,11 @@ Sem regras, qualquer pod do cluster conversa com qualquer outro: um pod comprome
 | Gateway, aplicação web, Keycloak, Grafana, Jaeger | Qualquer origem (são os pontos de entrada públicos) |
 | Lançamentos | Gateway e Consolidação (esta lê os totais da reconciliação) |
 | Consolidação | Gateway |
+| Assistente | Gateway |
 | PostgreSQL de Lançamentos / de Consolidação | O próprio serviço, as réplicas do mesmo banco e o operador do PostgreSQL |
 | RabbitMQ | Os dois serviços, os próprios nós e o *job* que espalha as filas |
 | Redis | Consolidação |
-| Prometheus | Gateway, os dois serviços e Grafana |
+| Prometheus | Gateway, Lançamentos, Consolidação, Assistente e Grafana |
 
 A saída (*egress*) **não** é restringida: os serviços chamam Keycloak, broker e bancos por nome, e fechar a saída também é um passo seguinte.
 

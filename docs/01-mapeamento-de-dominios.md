@@ -37,7 +37,7 @@ Capacidade genérica (Access Management): comprar/adotar (ex.: Keycloak), não c
 |---|---|---|
 | Agregado | `Entry` | `DailyBalance` (por comerciante e dia) |
 | Invariantes | valor > 0; tipo válido; imutável após criado | líquido do dia = total de créditos − total de débitos |
-| Consistência | forte (transação local + Outbox) | eventual, com meta de atualização (p95 < 5 s, a validar) |
+| Consistência | forte (transação local + Outbox) | eventual, com meta de atualização de p95 < 15 s (RNF-04; medido abaixo de 1 s) |
 | Emite / consome | emite `EntryRegistered`, `EntryReversed` | consome ambos, de forma idempotente |
 
 ## 5. Decisões de modelagem (validadas)
@@ -51,10 +51,10 @@ Capacidade genérica (Access Management): comprar/adotar (ex.: Keycloak), não c
 | 5 | **Saldo diário consolidado = (a) resultado do dia** (total de créditos, total de débitos, líquido) **e (b) saldo acumulado** até o dia. Saldo inicial assumido como zero. | Atende às duas leituras possíveis do enunciado. |
 | 6 | **Moeda única (BRL)**, valor `decimal(18,2)`, nunca ponto flutuante. Multimoeda fica para evoluções futuras. | Simplicidade; precisão monetária. |
 
-## 6. Pontos em aberto
+## 6. Pontos que ficaram em aberto na modelagem (já resolvidos)
 
-- Meta de frescor do consolidado (p95 < 5 s) a confirmar na etapa de requisitos não funcionais.
-- Política de reprocessamento (reconstrução do saldo a partir do histórico de eventos) a detalhar em ADR.
+- Meta de frescor do consolidado: fixada em p95 < 15 s (RNF-04, ver [02](02-requisitos.md)) e medida em [07](07-testes-de-carga-e-resiliencia.md).
+- Política de reprocessamento (reconstrução do saldo a partir do histórico de eventos): decidida no [ADR-0010](adr/0010-reprocessamento-por-registro-de-eventos.md).
 
 ## 7. Glossário (linguagem ubíqua)
 
