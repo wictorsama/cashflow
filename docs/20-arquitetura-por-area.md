@@ -53,7 +53,7 @@ flowchart TB
 
 | Área | Decisão (ADR) | Desenho | Evidência | Estado |
 |---|---|---|---|---|
-| **C4 (sistema, contêineres, componentes, implantação)** | [0001](adr/0001-servicos-orientados-a-eventos.md) | [C4](architecture/c4.md): contexto, contêineres, componentes de Lançamentos e de Consolidação, implantação | Diagramas versionados | ✅ Falta o componente do Assistente e do Gateway (abaixo) |
+| **C4 (sistema, contêineres, componentes, implantação)** | [0001](adr/0001-servicos-orientados-a-eventos.md) | [C4](architecture/c4.md): contexto, contêineres, componentes de Lançamentos e de Consolidação, implantação | Diagramas versionados | ✅ Os componentes do Assistente e do Gateway estão [abaixo](#componentes-do-assistente-e-do-gateway-c4-nível-3) |
 | **Sistema (estilo, fluxos, falhas)** | [0001](adr/0001-servicos-orientados-a-eventos.md), [0003](adr/0003-padrao-outbox.md), [0010](adr/0010-reprocessamento-por-registro-de-eventos.md), [0021](adr/0021-idempotencia-por-chave-na-requisicao.md) | [03](03-arquitetura-alvo.md) | Testes de integração e medições ([07](07-testes-de-carga-e-resiliencia.md)) | ✅ |
 | **Backend** | [0012](adr/0012-backend-dotnet.md) | [Camadas](#backend-camadas-de-cada-serviço) abaixo e C4 nível 3 | 254 testes | ✅ |
 | **Frontend** | [0013](adr/0013-frontend-nextjs-bff.md) | [08](08-frontend.md) e [fluxo do BFF](#frontend-o-servidor-chama-a-api) abaixo | 45 testes e verificação no navegador | ✅ |
@@ -62,9 +62,9 @@ flowchart TB
 | **Cache (Redis)** | [0005](adr/0005-redis-cache-de-leitura.md) | [03](03-arquitetura-alvo.md) (fluxo de leitura) | Teste de Redis fora do ar; 93% das leituras no cache | ✅ |
 | **Segurança** | [0006](adr/0006-keycloak-oidc.md), [0007](adr/0007-yarp-gateway.md), [0018](adr/0018-papel-de-auditor-por-atribuicao.md), [0019](adr/0019-isolamento-de-rede.md) | [10](10-modelo-de-ameacas.md), [15](15-papel-de-auditor.md), [16](16-trilha-de-auditoria.md), [17](17-isolamento-de-rede.md) | STRIDE, OWASP, testes, pod intruso bloqueado | ✅ |
 | **IA** | [0011](adr/0011-assistente-de-ia-por-interface.md) | [19](19-assistente-de-ia.md) (fluxo e defesas) | 50 testes, conjunto de referência de 43 frases | ✅ Provedor real sem chave de teste |
-| **DevOps (CI/CD)** | [0014](adr/0014-ci-cd-github-actions.md) | [09](09-ci-cd.md) (diagrama do pipeline) | Pipelines passando no GitHub (23/11) | ✅ Passa no GitHub, CodeQL incluído; ✅ 0 alertas abertos no code scanning |
+| **DevOps (CI/CD)** | [0014](adr/0014-ci-cd-github-actions.md) | [09](09-ci-cd.md) (diagrama do pipeline) | CI e Security passando no `main` (23/11) | ✅ Passa no GitHub, CodeQL incluído |
 | **Infra (plataforma local e HA)** | [0008](adr/0008-helm-e-kind.md), [0016](adr/0016-alta-disponibilidade-postgresql-e-broker.md), [0019](adr/0019-isolamento-de-rede.md) | [05](05-execucao-local.md), [14](14-alta-disponibilidade.md), [C4 implantação](architecture/c4.md) | Perda de pod, banco e nó medidos | ✅ |
-| **Infra em nuvem** | [0015](adr/0015-nuvem-kubernetes-portatil.md) | [21](21-nuvem.md) e [custos](12-estimativa-de-custos.md) | Chart renderizado em modo nuvem | 🟡 **Nunca implantado; sem Terraform** |
+| **Infra em nuvem** | [0015](adr/0015-nuvem-kubernetes-portatil.md) | [21](21-nuvem.md) e [custos](12-estimativa-de-custos.md) | Chart renderizado em modo nuvem; `terraform validate` no CI | 🟡 **Nunca implantado**; Terraform só para o Google Cloud, validado e não aplicado |
 | **Observabilidade** | [0009](adr/0009-observabilidade-opentelemetry.md) | [06](06-observabilidade.md) | Painel, alertas, *trace* de ponta a ponta | ✅ |
 | **Transição do legado** | (premissa explícita) | [11](11-arquitetura-de-transicao.md) | — | ✅ Desenho; o legado é uma suposição |
 
@@ -209,7 +209,7 @@ flowchart LR
   OUT[("Outbox<br/>(PostgreSQL)")] -->|"Relay publica<br/>com confirmação"| EX{{"exchange<br/>entries.events<br/>(topic)"}}
   EX -->|"entry.*"| Q["fila quorum<br/>consolidation.entries<br/>(3 réplicas)"]
   Q -->|"ack manual"| CONS["Consumidor<br/>idempotente"]
-  Q -.->|"falha / rejeição"| DLX{{"exchange<br/>entries.events.dlx<br/>(fanout)"}}
+  Q -.->|"mensagem inválida"| DLX{{"exchange<br/>entries.events.dlx<br/>(fanout)"}}
   DLX --> DLQ["fila quorum<br/>consolidation.entries.dlq"]
   CONS --> EV[("event_log<br/>+ daily_balances<br/>(mesma transação)")]
 ```
@@ -217,7 +217,7 @@ flowchart LR
 - **Chaves de roteamento:** `entry.registered` e `entry.reversed`.
 - **Garantias:** mensagem persistente, confirmação do publicador, *ack* manual, entrega **pelo menos uma vez** com consumidor **idempotente** (o resultado é exatamente uma vez).
 - **Quem declara a fila:** o publicador **e** o consumidor, com os mesmos argumentos (um teste garante); isso evita perder evento publicado antes da primeira partida do consumidor.
-- **DLQ:** mensagem com falha vai para a fila de erros, que tem métrica e alerta.
+- **DLQ:** mensagem **inválida** vai direto para a fila de erros, que tem métrica e alerta. Falha transitória volta à fila (a condição de versão do broker está em [03](03-arquitetura-alvo.md#6-consistência-idempotência-e-reprocessamento)).
 
 ## DevOps e infraestrutura em uma página
 

@@ -25,4 +25,4 @@ O serviço de Lançamentos grava o `Entry` e a mensagem na tabela `outbox` **na 
 - (+) Nenhum lançamento aceito deixa de gerar evento; a escrita não depende do broker (RNF-01, RNF-06).
 - (−) Latência adicional pequena entre o commit e a publicação.
 - (−) Duplicatas possíveis; tratadas por idempotência no consumidor.
-- (−) A tabela `outbox` precisa de limpeza periódica das mensagens já publicadas.
+- (−) A tabela `outbox` precisa de limpeza periódica das mensagens já publicadas. **Ainda não implementada** (o mesmo vale para `idempotency_keys` e `event_log`).

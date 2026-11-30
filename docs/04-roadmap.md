@@ -33,18 +33,18 @@ Interface: um campo "descreva o lançamento" dentro da tela de novo lançamento,
 
 1. **A IA nunca grava.** Só propõe rascunho; a gravação é do fluxo normal, com o token do usuário e a confirmação dele.
 2. **Fora do caminho crítico.** O Assistente é um serviço separado e sem banco. Se ele ou o provedor caírem, o formulário comum segue funcionando (RNF-01 preservado).
-3. **Funciona sem chave paga.** Provedor de IA atrás de uma interface, com três implementações: provedor real (padrão: API do Claude), modelo local opcional e um *fake* determinístico para testes e desenvolvimento.
+3. **Funciona sem chave paga.** Provedor de IA atrás de uma interface. Existem duas implementações: o interpretador determinístico de regras (**padrão**, sem chave) e a API do Claude (ligada por configuração). Um modelo local cabe na mesma interface e **não foi construído**.
 4. **Saída não confiável.** Esquema JSON fixo, validado pelas mesmas regras do domínio antes de virar rascunho; defesa contra *prompt injection*; frases ambíguas geram pergunta ao usuário, não palpite.
 5. **Privacidade (LGPD).** Envio apenas do texto digitado, sem `merchantId` nem dados pessoais; prompts não são armazenados.
 6. **Específico do sistema.** *System prompt* com o glossário do domínio, esquema e ferramentas fixos e um conjunto de testes de referência (*golden set*) em português, executado no CI.
 
 ### Requisitos da extensão
 
-Ver [02 — Requisitos, seção 8](02-requisitos.md#8-extensão-planejada-assistente-de-ia) e [ADR-0011](adr/0011-assistente-de-ia-por-interface.md).
+Ver [02 — Requisitos, seção 8](02-requisitos.md#8-extensão-assistente-de-ia-v1-entregue) e [ADR-0011](adr/0011-assistente-de-ia-por-interface.md).
 
-### Impacto na documentação (quando a fase 4 começar)
+### Onde a extensão aparece na documentação
 
-- Contêiner novo no C4 (nível 2) e componentes do Assistente (nível 3).
-- Seção de ameaças específicas de IA (OWASP Top 10 para LLMs) no modelo de ameaças.
-- Métricas de IA na observabilidade: tokens, latência, taxa de rejeição pela validação, custo estimado.
-- Custo de IA na estimativa de custos.
+- Contêiner no [C4 (nível 2)](architecture/c4.md) e componentes do Assistente em [20](20-arquitetura-por-area.md).
+- Ameaças específicas de IA (OWASP Top 10 para LLMs) em [19](19-assistente-de-ia.md#defesas-owasp-top-10-para-llms), citadas no [modelo de ameaças](10-modelo-de-ameacas.md).
+- Métricas de IA (pedidos por resultado, latência, tokens) em [19](19-assistente-de-ia.md#observabilidade-e-custo-rnf-17).
+- Custo de IA na [estimativa de custos](12-estimativa-de-custos.md).

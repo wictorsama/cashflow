@@ -1,6 +1,6 @@
 # 19 — Assistente de IA (fase 4, RF-11)
 
-O comerciante descreve o lançamento com as próprias palavras ("paguei 150 de luz ontem") e o assistente **propõe um rascunho**: tipo, valor, dia e descrição. O comerciante confere e confirma; só então o fluxo normal (`POST /v1/entries`) grava. É a extensão prevista no [ADR-0011](adr/0011-assistente-de-ia-por-interface.md) e nos requisitos RF-11 e RNF-14 a RNF-18 ([02](02-requisitos.md#8-extensão-planejada-assistente-de-ia)).
+O comerciante descreve o lançamento com as próprias palavras ("paguei 150 de luz ontem") e o assistente **propõe um rascunho**: tipo, valor, dia e descrição. O comerciante confere e confirma; só então o fluxo normal (`POST /v1/entries`) grava. É a extensão prevista no [ADR-0011](adr/0011-assistente-de-ia-por-interface.md) e nos requisitos RF-11 e RNF-14 a RNF-18 ([02](02-requisitos.md#8-extensão-assistente-de-ia-v1-entregue)).
 
 ## O que ele faz, e o que nunca faz
 
@@ -69,7 +69,7 @@ O custo do provedor real é `tokens × preço do modelo`. Estimativa de volume p
 
 - **50 testes** do Assistente: o conjunto de referência (6 testes sobre as 43 frases); a validação (rascunho que quebra regra nunca é mostrado como rascunho, descrição limpa e limitada); o serviço (modelo manipulado é barrado, frase inutilizável nem chega ao provedor, provedor fora vira "indisponível"); o cliente do Claude (corpo da requisição: só a frase, ferramenta forçada, chave em cabeçalho, nada de comerciante; resposta inesperada vira inválida; erro do provedor sem vazar o corpo; tempo esgotado); e a API (token, escopo, só comerciante, 503 com o provedor fora e `/health` de pé, limite por comerciante, corpo grande, falha na partida sem chave).
 - **3 testes** do cliente da aplicação web e **1** do Gateway (rota do assistente exige token).
-- **No cluster real (35 de 35 no teste de fumaça):** 6 verificações novas no teste de fumaça (frase vira rascunho; frase ambígua vira pergunta; ordem ao assistente é recusada; **pedir rascunho não registra nada**; sem token 401; Auditor 403) e a tela verificada no navegador (login como comerciante, frase, rascunho que preenche o formulário, pergunta para a frase ambígua, e **Registrar** gravando o lançamento). Medido:
+- **No cluster real (34 de 34 no teste de fumaça):** 6 verificações novas no teste de fumaça (frase vira rascunho; frase ambígua vira pergunta; ordem ao assistente é recusada; **pedir rascunho não registra nada**; sem token 401; Auditor 403) e a tela verificada no navegador (login como comerciante, frase, rascunho que preenche o formulário, pergunta para a frase ambígua, e **Registrar** gravando o lançamento). Medido:
   - **RNF-14:** o cenário `assistant` do teste de resiliência derruba o serviço por 40 s com tráfego contínuo: **0 falhas em 3.001 leituras e em 1.001 escritas**; depois que ele volta, os rascunhos voltam.
   - **RNF-15:** com o provedor `rules`, mediana de ~60 ms pelo Gateway e pior caso de 2,1 s (a primeira chamada, com o serviço frio), longe dos 5 s. A latência com o Claude depende da rede e do modelo; o limite de 4 s protege a tela.
   - **RNF-17:** o 21º pedido em um minuto de um mesmo comerciante recebe 429.

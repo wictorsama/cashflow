@@ -32,6 +32,7 @@ flowchart LR
   subgraph Servicos["Serviços (rede interna)"]
     E["Lançamentos"]
     C["Consolidação"]
+    AS["Assistente"]
   end
   subgraph Dados["Dados e mensageria"]
     P1[("PostgreSQL<br/>Lançamentos")]
@@ -45,6 +46,7 @@ flowchart LR
   W -- "2 token" --> G
   G -- "3 token" --> E
   G -- "3 token" --> C
+  G -- "3 token" --> AS
   E --> P1
   E -- "4 eventos" --> Q
   Q -- "4" --> C

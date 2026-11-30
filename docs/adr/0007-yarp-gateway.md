@@ -9,7 +9,7 @@ Data: 2026-11-16
 
 ## Decisão
 
-**YARP** (Yet Another Reverse Proxy), da Microsoft, hospedado como aplicação .NET. Rotas: `/v1/entries` → Lançamentos; `/v1/balances` → Consolidação. Funções: validação de JWT, limitação de taxa (limite **acima** do pico legítimo, pois uma resposta 429 conta como perda — premissa P1), cabeçalhos de segurança, correlation ID e telemetria. Os serviços **não** confiam no Gateway: validam o token novamente.
+**YARP** (Yet Another Reverse Proxy), da Microsoft, hospedado como aplicação .NET. Rotas: `/v1/entries` → Lançamentos; `/v1/balances` → Consolidação; `/v1/assistant` → Assistente. Também reenvia o que é seguro repetir ([ADR-0020](0020-reenvio-idempotente-no-gateway.md)). Funções: validação de JWT, limitação de taxa (limite **acima** do pico legítimo, pois uma resposta 429 conta como perda — premissa P1), cabeçalhos de segurança, correlation ID e telemetria. Os serviços **não** confiam no Gateway: validam o token novamente.
 
 ## Alternativas consideradas
 

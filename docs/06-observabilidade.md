@@ -6,9 +6,9 @@ Implementa o [ADR-0009](adr/0009-observabilidade-opentelemetry.md) e atende ao R
 
 ```text
 Gateway ──┐
-Entries ──┼── traces (OTLP/gRPC) ──────────▶ Jaeger      (UI: http://localhost:16686)
-Consolid. ┘── métricas (OTLP/HTTP) ────────▶ Prometheus ──▶ Grafana (http://localhost:3030)
-              logs JSON (stdout, com trace id)               └─ regras de alerta
+Entries ──┤── traces (OTLP/gRPC) ──────────▶ Jaeger      (UI: http://localhost:16686)
+Consolid. ┤── métricas (OTLP/HTTP) ────────▶ Prometheus ──▶ Grafana (http://localhost:3030)
+Assistant ┘   logs JSON (stdout, com trace id)               └─ regras de alerta (no Prometheus)
 ```
 
 - **Um único protocolo (OpenTelemetry/OTLP)** para traces e métricas: nenhum *scrape* nem coletor intermediário. O Prometheus recebe métricas por OTLP (`--web.enable-otlp-receiver`).

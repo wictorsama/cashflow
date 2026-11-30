@@ -28,6 +28,7 @@ Detalhes: *exchange* `entries.events` (*topic*), fila `consolidation.entries` co
 - (+) A ordem de entrega não importa (soma comutativa e consumidor idempotente), então não são necessárias partições ordenadas.
 - (−) Código de infraestrutura próprio (publicação, consumo), coberto por testes de integração e de topologia.
 - (−) Sem releitura do histórico no broker (compensada pelo registro de eventos).
+- (−) O tratamento de reentrega depende da versão: a devolução por `basic.nack` só deixa de contar no limite das filas *quorum* a partir do 4.3 (ver [03](../03-arquitetura-alvo.md#6-consistência-idempotência-e-reprocessamento)).
 
 ## Quando reavaliar
 

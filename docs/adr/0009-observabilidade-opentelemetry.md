@@ -9,8 +9,8 @@ Os SLOs (RNF-03 a RNF-05) precisam ser medidos, e o fluxo assíncrono (escrita �
 
 ## Decisão
 
-- **OpenTelemetry** nos serviços e no Gateway: traces, métricas e logs estruturados, com *correlation ID* propagado inclusive nos cabeçalhos das mensagens.
-- **Prometheus** (métricas), **Grafana** (painéis e alertas) e **Jaeger** (traces).
+- **OpenTelemetry** nos serviços e no Gateway: traces, métricas e logs estruturados, com o contexto do trace (`traceparent`) propagado também nas mensagens; o *correlation ID* vai nos cabeçalhos HTTP.
+- **Prometheus** (métricas e regras de alerta), **Grafana** (painéis) e **Jaeger** (traces).
 - Painéis de SLO: latência, taxa de erro, vazão, atraso da fila (frescor), tamanho do Outbox, DLQ, taxa de acerto do cache.
 - Alertas: taxa de erro, p95 acima da meta, atraso acima da meta de frescor, mensagens na DLQ, divergência na reconciliação.
 - *Liveness* e *readiness* distintas.
@@ -26,4 +26,4 @@ Os SLOs (RNF-03 a RNF-05) precisam ser medidos, e o fluxo assíncrono (escrita �
 
 - (+) Padrão aberto e portátil; o mesmo código de telemetria serve local e nuvem.
 - (+) Permite provar os requisitos com dados (teste de carga com k6 e painéis).
-- (−) Consome recursos no ambiente local; a stack é opcional no modo Compose.
+- (−) Consome recursos no ambiente local; a stack pode ser desligada (`observability.enabled=false`, como no CI).

@@ -12,8 +12,8 @@ Data: 2026-11-16
 **Keycloak** como provedor OIDC.
 
 - Usuários: *authorization code + PKCE*, conduzido pelo servidor do Next.js; o token fica na sessão do servidor.
-- Máquina a máquina: *client credentials* com escopos mínimos (`entries:write`, `entries:read`, `balances:read`, `balances:rebuild`).
-- Papéis: `merchant`, `auditor`, `service`. O `merchantId` é um *claim* do token.
+- Máquina a máquina: *client credentials* com escopos mínimos por cliente (`entries:write`, `entries:read`, `balances:read`, `balances:rebuild`, `entries:reconcile`, `entries:audit`, `balances:audit`, `assistant:draft`).
+- Não há *roles* no *realm*: a autorização usa **escopos** e **claims** do token (`merchant_id` identifica o comerciante; `audit_merchants` atribui comerciantes ao Auditor).
 - O Gateway valida o JWT e **cada serviço valida novamente** (defesa em profundidade).
 - Localmente, o *realm* é importado de um arquivo versionado, sem passos manuais.
 
@@ -27,6 +27,6 @@ Data: 2026-11-16
 
 ## Consequências
 
-- (+) Padrão de mercado, com papéis e escopos prontos; troca por serviço gerenciado na nuvem apenas com configuração.
+- (+) Padrão de mercado, com escopos e *claims* configuráveis; troca por serviço gerenciado na nuvem apenas com configuração.
 - (−) Um contêiner pesado a mais na execução local.
 - (−) Segredos e usuários de teste do *realm* local devem ser claramente de desenvolvimento e nunca reutilizados.
